@@ -1,0 +1,17 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: academy-web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: academy
+  template:
+    metadata:
+      labels:
+        app: academy
+    spec:
+      containers:
+        - name: academy-container
+          image: nginx
