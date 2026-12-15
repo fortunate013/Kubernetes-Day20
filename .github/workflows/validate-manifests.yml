@@ -1,0 +1,51 @@
+name: Validate Kubernetes manifests
+
+on:
+  pull_request:
+    paths:
+      - "manifests/**"
+      - ".github/workflows/validate-manifests.yml"
+  push:
+    paths:
+      - "manifests/**"
+      - ".github/workflows/validate-manifests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Lint and validate manifests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Lint YAML
+        run: |
+          python3 -m venv "$RUNNER_TEMP/yamllint-venv"
+          "$RUNNER_TEMP/yamllint-venv/bin/python" -m pip install --disable-pip-version-check yamllint==1.35.1
+          "$RUNNER_TEMP/yamllint-venv/bin/yamllint" -s \
+            -d "{extends: default, rules: {document-start: disable}}" \
+            manifests/
+
+      - name: Validate Kubernetes schemas
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/manifests:/manifests:ro" \
+            ghcr.io/yannh/kubeconform:v0.6.7 \
+            -strict -summary /manifests
+
+      - name: Check Kubernetes best practices
+        run: |
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE/manifests:/manifests:ro" \
+            stackrox/kube-linter:0.6.8 \
+            lint /manifests
