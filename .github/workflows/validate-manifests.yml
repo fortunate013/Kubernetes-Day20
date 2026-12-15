@@ -47,5 +47,5 @@ jobs:
         run: |
           docker run --rm \
             -v "$GITHUB_WORKSPACE/manifests:/manifests:ro" \
-            stackrox/kube-linter:0.6.8 \
+            ghcr.io/stackrox/kube-linter:v0.8.3 \
             lint /manifests
